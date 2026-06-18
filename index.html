@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro de Bem-Estar</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; background: #f9f9f9; }
+    h1 { font-size: 22px; margin-bottom: 24px; color: #222; }
+    label { font-size: 14px; color: #555; display: block; margin: 16px 0 4px; }
+    input[type=text], textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+    input[type=range] { width: 100%; }
+    .sintomas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .sintomas label { background: #eee; padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; margin: 0; display: flex; align-items: center; gap: 4px; }
+    .sintomas input { display: none; }
+    .sintomas input:checked + span { font-weight: bold; color: #534AB7; }
+    .sintomas label:has(input:checked) { background: #EEEDFE; color: #534AB7; border: 1px solid #534AB7; }
+    button { margin-top: 24px; width: 100%; padding: 12px; background: #534AB7; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+    button:disabled { background: #aaa; }
+    #resposta { margin-top: 24px; padding: 16px; background: #E1F5EE; border-radius: 10px; font-size: 14px; display: none; line-height: 1.6; color: #085041; }
+    #humor-val { font-weight: bold; color: #534AB7; }
+  </style>
+</head>
+<body>
+  <h1>Como você está hoje?</h1>
+
+  <label>Seu nome</label>
+  <input type="text" id="nome" placeholder="Ex: Ana">
+
+  <label>Nível de humor: <span id="humor-val">5</span>/10</label>
+  <input type="range" id="humor" min="1" max="10" value="5" step="1"
+    oninput="document.getElementById('humor-val').textContent=this.value">
+
+  <label>Sintomas percebidos</label>
+  <div class="sintomas">
+    <label><input type="checkbox" value="ansiedade"><span>Ansiedade</span></label>
+    <label><input type="checkbox" value="insonia"><span>Insônia</span></label>
+    <label><input type="checkbox" value="tristeza"><span>Tristeza</span></label>
+    <label><input type="checkbox" value="irritabilidade"><span>Irritabilidade</span></label>
+    <label><input type="checkbox" value="fadiga"><span>Fadiga</span></label>
+  </div>
+
+  <label>Anotação livre</label>
+  <textarea id="texto" rows="4" placeholder="Como foi seu dia? O que está sentindo?"></textarea>
+
+  <button onclick="enviar()">Registrar e receber feedback</button>
+
+  <div id="resposta"></div>
+
+  <script>
+    const WEBHOOK = 'https://mariabk99.app.n8n.cloud/webhook/6a35170c-355a-417f-926d-8ace40f039b6';
+
+    async function enviar() {
+      const nome = document.getElementById('nome').value;
+      const humor = document.getElementById('humor').value;
+      const texto = document.getElementById('texto').value;
+      const checks = [...document.querySelectorAll('.sintomas input:checked')];
+      const sintomas = checks.map(c => c.value).join(', ') || 'nenhum';
+
+      if (!nome || !texto) { alert('Preencha nome e anotação!'); return; }
+
+      const btn = document.querySelector('button');
+      btn.textContent = 'Analisando...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(WEBHOOK, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, humor, sintomas, texto })
+        });
+        const data = await res.json();
+        const box = document.getElementById('resposta');
+        box.style.display = 'block';
+        box.innerHTML = '<b>Resposta:</b><br>' + data.resposta;
+      } catch(e) {
+        alert('Erro ao conectar. Verifique o webhook.');
+      }
+
+      btn.textContent = 'Registrar e receber feedback';
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>
